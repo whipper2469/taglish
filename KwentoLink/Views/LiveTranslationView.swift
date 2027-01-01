@@ -1,7 +1,5 @@
 import SwiftUI
 
-import SwiftUI
-
 struct LiveTranslationView: View {
     @ObservedObject var viewModel: TranslationViewModel
 
@@ -10,53 +8,30 @@ struct LiveTranslationView: View {
             Text("Live Translation")
                 .font(.headline)
 
-            // Show last translated message
-            Text(viewModel.messages.last?.translatedText ?? "—")
-                .frame(maxWidth: .infinity)
-                .padding()
-                .background(Color(uiColor: .systemGray6))
-                .cornerRadius(10)
-
-            // Mic button
-            Button(action: {
-                if viewModel.isRecording {
-                    viewModel.stopMicAndCommit()
-                } else if let speaker = viewModel.activeSpeaker {
-                    viewModel.start(for: speaker)
-                } else {
-                    print("⚠️ No active speaker selected.")
-                }
-            }) {
-                Label(
-                    viewModel.isRecording ? "Stop Listening" : "Start Listening",
-                    systemImage: viewModel.isRecording ? "stop.fill" : "mic.fill"
-                )
-                .frame(maxWidth: .infinity)
-                .padding()
-                .background(viewModel.isRecording ? Color.red : Color.blue)
-                .foregroundColor(.white)
-                .cornerRadius(12)
-                .font(.title3.bold())
+            List(viewModel.messages.reversed()) { message in
+                MessageBubble(message: message)
             }
-            .padding(.top, 30)
+            .listStyle(.plain)
+
+            if viewModel.isTranslating {
+                ProgressView("Translating...")
+            }
 
             if let error = viewModel.errorMessage {
                 Text(error)
                     .foregroundColor(.red)
                     .multilineTextAlignment(.center)
-                    .padding()
+                    .padding(.horizontal)
             }
 
-            Spacer()
+            SpeakerInputView(viewModel: viewModel)
         }
         .padding()
         .onDisappear {
-           // $viewModel.stopMicAndCommit(){
-           //     print ("Testing Code")
-          //  }
-            }
+            viewModel.cancelMic()
         }
     }
+}
 
 #Preview {
     LiveTranslationView(viewModel: TranslationViewModel())

@@ -1,0 +1,26 @@
+services:
+  taglish:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: "8787"
+    ports:
+      # Only reachable from the server itself; HTTPS in front makes it public.
+      - "127.0.0.1:8787:8787"
+
+  # Optional HTTPS, if nothing else on the server already uses ports 80/443:
+  #   docker compose --profile https up -d --build
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to taglish:8787
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+
+volumes:
+  caddy_data:

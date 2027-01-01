@@ -1,54 +1,47 @@
 import Foundation
 import AVFoundation
 
-final class AudioRecorder: NSObject, ObservableObject {
-    private var audioRecorder: AVAudioRecorder?
-    private var audioPlayer: AVAudioPlayer?
-    private var audioFileURL: URL?
+/// Records speech to a temporary m4a file.
+@MainActor
+final class AudioRecorder {
+    struct RecorderError: LocalizedError {
+        let errorDescription: String?
+    }
 
-    @Published var isRecording = false
-    @Published var isPlaying = false
+    private var recorder: AVAudioRecorder?
 
-    // MARK: - Start Recording
-    func startRecording(to fileURL: URL) throws {
+    func start() async throws {
+        guard await AVAudioApplication.requestRecordPermission() else {
+            throw RecorderError(errorDescription: "Microphone access is off. Turn it on in Settings.")
+        }
+
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(.record, mode: .default)
+        try session.setActive(true)
+
+        let fileURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension("m4a")
         let settings: [String: Any] = [
             AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
-            AVSampleRateKey: 12000,
+            AVSampleRateKey: 24000,
             AVNumberOfChannelsKey: 1,
             AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue
         ]
 
-        audioRecorder = try AVAudioRecorder(url: fileURL, settings: settings)
-        audioRecorder?.record()
-        audioFileURL = fileURL
-        isRecording = true
-    }
-
-    // MARK: - Stop Recording
-    func stopRecording() {
-        audioRecorder?.stop()
-        isRecording = false
-    }
-
-    // MARK: - Playback
-    func playRecording() {
-        guard let url = audioFileURL else {
-            print("No recording found to play.")
-            return
+        let recorder = try AVAudioRecorder(url: fileURL, settings: settings)
+        guard recorder.record() else {
+            throw RecorderError(errorDescription: "Recording could not start.")
         }
-        do {
-            audioPlayer = try AVAudioPlayer(contentsOf: url)
-            audioPlayer?.prepareToPlay()
-            audioPlayer?.play()
-            isPlaying = true
-        } catch {
-            print("Playback error: \(error)")
-        }
+        self.recorder = recorder
     }
 
-    // MARK: - Stop Playback
-    func stopPlayback() {
-        audioPlayer?.stop()
-        isPlaying = false
+    /// Stops recording and returns the file. The caller deletes it when done.
+    func stop() -> URL? {
+        guard let recorder else { return nil }
+        recorder.stop()
+        self.recorder = nil
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        return recorder.url
     }
 }

@@ -6,17 +6,23 @@ final class TranslationViewModel: ObservableObject {
 
     // MARK: - Published UI state
     @Published var messages: [Message] = []
-    @Published var sessionSpeakers: [Speaker] = []
+    @Published var sessionSpeakers: [Speaker] = [
+        Speaker(displayName: "You", primaryLanguage: .english),
+        Speaker(displayName: "Ana", primaryLanguage: .tagalog)
+    ]
     @Published var currentConversation: Conversation? = nil
 
     @Published var isRecording: Bool = false
-    @Published var livePartial: String = ""
+    @Published var isTranslating: Bool = false
     @Published var errorMessage: String? = nil
     @Published var activeSpeaker: Speaker? = nil
 
+    // True while the microphone is being set up, so a second tap can't start it twice.
+    private var isStarting = false
+
     // MARK: - Services
-    private let speechService = SpeechService()
-    private let openAIService = OpenAIService()
+    private let recorder = AudioRecorder()
+    private let translationService = TranslationService()
 
     // MARK: - Start a session (called from SessionSetupView)
     func startSession(speakers: [Speaker]) {
@@ -25,70 +31,62 @@ final class TranslationViewModel: ObservableObject {
             title: "Session",
             speakers: speakers
         )
-        print("✅ Started session with \(speakers.count) speakers.")
     }
 
     // MARK: - Start microphone for a specific speaker
     func startMic(for speaker: Speaker) {
-        guard !isRecording else { return }
-        isRecording = true
-        activeSpeaker = speaker
-        livePartial = ""
+        guard !isRecording, !isStarting, !isTranslating else { return }
+        isStarting = true
+        errorMessage = nil
 
         Task {
+            defer { isStarting = false }
             do {
-                try await speechService.startStreaming(
-                    locale: speaker.primaryLanguage.speechLocale,
-                    onPartial: { [weak self] partial in
-                        await MainActor.run {
-                            self?.livePartial = partial
-                        }
-                    }
-                )
+                try await recorder.start()
+                activeSpeaker = speaker
+                isRecording = true
             } catch {
-                await MainActor.run {
-                    self.errorMessage = error.localizedDescription
-                    self.isRecording = false
-                }
+                errorMessage = error.localizedDescription
             }
         }
     }
 
-    // MARK: - Stop mic and commit current partial as a translated message
+    // MARK: - Stop mic and translate what was said
     func stopMicAndCommit() {
         guard isRecording else { return }
-        speechService.stopStreaming()
         isRecording = false
+        guard let speaker = activeSpeaker, let file = recorder.stop() else { return }
+        activeSpeaker = nil
 
-        guard let speaker = activeSpeaker else { return }
-        let original = livePartial.trimmingCharacters(in: .whitespacesAndNewlines)
-        livePartial = ""
-
-        // Decide translation direction
-        let target: Language = (speaker.primaryLanguage == .english) ? .tagalog : .english
+        let source = speaker.primaryLanguage
+        let target: Language = (source == .english) ? .tagalog : .english
+        isTranslating = true
 
         Task {
-            do {
-                let translated = try await openAIService.translateText(
-                    text: original,
-                    from: speaker.primaryLanguage,
-                    to: target
-                )
-
-                let msg = Message(
-                    speaker: speaker,
-                    originalText: original,
-                    translatedText: translated
-                )
-
-                await MainActor.run {
-                    self.messages.append(msg)
-                }
-            } catch {
-                await MainActor.run {
-                    self.errorMessage = error.localizedDescription
-                }
+            defer {
+                isTranslating = false
+                try? FileManager.default.removeItem(at: file)
             }
+            do {
+                let result = try await translationService.translate(audioFile: file, from: source, to: target)
+                messages.append(Message(
+                    speaker: speaker,
+                    originalText: result.original,
+                    translatedText: result.translated
+                ))
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    // MARK: - Stop mic and throw the recording away
+    func cancelMic() {
+        guard isRecording else { return }
+        isRecording = false
+        activeSpeaker = nil
+        if let file = recorder.stop() {
+            try? FileManager.default.removeItem(at: file)
         }
     }
 }
