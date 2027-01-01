@@ -14,6 +14,9 @@ final class TranslationViewModel: ObservableObject {
     @Published var errorMessage: String? = nil
     @Published var activeSpeaker: Speaker? = nil
 
+    @Published private(set) var sourceLanguage: Language = .english
+    @Published private(set) var targetLanguage: Language = .tagalog
+
     // MARK: - Services
     private let speechService = SpeechService()
     private let openAIService = OpenAIService()
@@ -28,20 +31,34 @@ final class TranslationViewModel: ObservableObject {
         print("✅ Started session with \(speakers.count) speakers.")
     }
 
+    // MARK: - Language selection
+    // Picking the language already used on the other side swaps the two.
+    func selectSource(_ language: Language) {
+        if language == targetLanguage { targetLanguage = sourceLanguage }
+        sourceLanguage = language
+    }
+
+    func selectTarget(_ language: Language) {
+        if language == sourceLanguage { sourceLanguage = targetLanguage }
+        targetLanguage = language
+    }
+
     // MARK: - Start microphone for a specific speaker
     func startMic(for speaker: Speaker) {
         guard !isRecording else { return }
         isRecording = true
         activeSpeaker = speaker
         livePartial = ""
+        errorMessage = nil
 
         Task {
             do {
                 try await speechService.startStreaming(
                     locale: speaker.primaryLanguage.speechLocale,
                     onPartial: { [weak self] partial in
-                        await MainActor.run {
-                            self?.livePartial = partial
+                        Task { @MainActor in
+                            guard let self, self.isRecording else { return }
+                            self.livePartial = partial
                         }
                     }
                 )
@@ -57,15 +74,23 @@ final class TranslationViewModel: ObservableObject {
     // MARK: - Stop mic and commit current partial as a translated message
     func stopMicAndCommit() {
         guard isRecording else { return }
-        speechService.stopStreaming()
+        speechService.stop()
         isRecording = false
 
         guard let speaker = activeSpeaker else { return }
-        let original = livePartial.trimmingCharacters(in: .whitespacesAndNewlines)
+        let original = livePartial
         livePartial = ""
+        translate(original, from: speaker)
+    }
 
-        // Decide translation direction
-        let target: Language = (speaker.primaryLanguage == .english) ? .tagalog : .english
+    // MARK: - Translate text and append it as a message
+    func translate(_ text: String, from speaker: Speaker) {
+        let original = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !original.isEmpty else { return }
+        errorMessage = nil
+
+        // A speaker of the target language is translated back into the source language
+        let target = (speaker.primaryLanguage == targetLanguage) ? sourceLanguage : targetLanguage
 
         Task {
             do {

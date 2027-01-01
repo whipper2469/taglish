@@ -10,8 +10,18 @@ import Testing
 
 struct KwentoLinkTests {
 
-    @Test func example() async throws {
-        // Write your test here and use APIs like `#expect(...)` to check expected conditions.
+    @Test func ilocanoIsSelectable() {
+        #expect(Language.allCases.contains(.ilocano))
+        #expect(Language.ilocano.displayName == "Ilocano")
+    }
+
+    @MainActor @Test func pickingTheOtherSidesLanguageSwaps() {
+        let viewModel = TranslationViewModel()
+        viewModel.selectTarget(.ilocano)
+        #expect(viewModel.sourceLanguage == .english)
+        viewModel.selectSource(.ilocano)
+        #expect(viewModel.sourceLanguage == .ilocano)
+        #expect(viewModel.targetLanguage == .english)
     }
 
 }

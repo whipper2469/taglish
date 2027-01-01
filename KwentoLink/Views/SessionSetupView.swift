@@ -16,7 +16,7 @@ struct SessionSetupView: View {
                 ]
 
                 // ✅ Call method directly on ObservedObject
-                viewModel.startSession(Speakers: testSpeakers)
+                viewModel.startSession(speakers: testSpeakers)
             }
             .buttonStyle(.borderedProminent)
             .padding(.top)

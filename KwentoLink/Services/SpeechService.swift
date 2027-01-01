@@ -4,7 +4,7 @@ import AVFoundation
 
 final class SpeechService: NSObject, ObservableObject {
     private let audioEngine = AVAudioEngine()
-    private let recognizer = SFSpeechRecognizer()
+    private var recognizer: SFSpeechRecognizer?
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
     private var recognitionTask: SFSpeechRecognitionTask?
 
@@ -15,8 +15,17 @@ final class SpeechService: NSObject, ObservableObject {
     }
 
     func startStreaming(locale: Locale, onPartial: @escaping (String) -> Void) async throws {
+        // Not every language has a recognizer; fail clearly instead of
+        // transcribing with the wrong language.
+        guard let recognizer = SFSpeechRecognizer(locale: locale) else {
+            throw NSError(domain: "SpeechService", code: 2, userInfo: [
+                NSLocalizedDescriptionKey: "Speech recognition isn't available for this language on this device. Type your message instead."
+            ])
+        }
+        self.recognizer = recognizer
+
         // Request speech recognition permission
-        try await withCheckedThrowingContinuation { continuation in
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             SFSpeechRecognizer.requestAuthorization { status in
                 switch status {
                 case .authorized:
@@ -51,7 +60,7 @@ final class SpeechService: NSObject, ObservableObject {
         isRecording = true
 
         // Start recognition task
-        recognitionTask = recognizer?.recognitionTask(with: recognitionRequest) { result, error in
+        recognitionTask = recognizer.recognitionTask(with: recognitionRequest) { result, error in
             if let result = result {
                 onPartial(result.bestTranscription.formattedString)
             }
@@ -65,6 +74,7 @@ final class SpeechService: NSObject, ObservableObject {
     func stop() {
         if audioEngine.isRunning {
             audioEngine.stop()
+            audioEngine.inputNode.removeTap(onBus: 0)
             recognitionRequest?.endAudio()
         }
 

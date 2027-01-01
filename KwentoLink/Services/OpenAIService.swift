@@ -18,7 +18,7 @@ final class OpenAIService {
         let body: [String: Any] = [
             "model": "gpt-4o-mini",
             "messages": [
-                ["role": "system", "content": "You are a precise translator."],
+                ["role": "system", "content": "You are a precise translator of English, Tagalog and Ilocano (Iloko). Ilocano and Tagalog are different languages: never substitute one for the other. Reply with only the translation."],
                 ["role": "user", "content": prompt]
             ],
             "temperature": 0.3

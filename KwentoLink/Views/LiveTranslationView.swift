@@ -1,14 +1,30 @@
 import SwiftUI
 
-import SwiftUI
-
 struct LiveTranslationView: View {
     @ObservedObject var viewModel: TranslationViewModel
+    @State private var typedText = ""
+
+    private var speaker: Speaker {
+        Speaker(displayName: "You", primaryLanguage: viewModel.sourceLanguage)
+    }
 
     var body: some View {
         VStack(spacing: 20) {
             Text("Live Translation")
                 .font(.headline)
+
+            HStack {
+                languagePicker("From", selection: Binding(
+                    get: { viewModel.sourceLanguage },
+                    set: { viewModel.selectSource($0) }
+                ))
+                Image(systemName: "arrow.right")
+                languagePicker("To", selection: Binding(
+                    get: { viewModel.targetLanguage },
+                    set: { viewModel.selectTarget($0) }
+                ))
+            }
+            .disabled(viewModel.isRecording)
 
             // Show last translated message
             Text(viewModel.messages.last?.translatedText ?? "—")
@@ -17,14 +33,28 @@ struct LiveTranslationView: View {
                 .background(Color(uiColor: .systemGray6))
                 .cornerRadius(10)
 
+            if viewModel.isRecording {
+                Text(viewModel.livePartial)
+                    .foregroundColor(.secondary)
+            }
+
+            // Typed input, for languages without speech recognition
+            HStack {
+                TextField("Type in \(viewModel.sourceLanguage.displayName)...", text: $typedText)
+                    .textFieldStyle(.roundedBorder)
+                Button("Translate") {
+                    viewModel.translate(typedText, from: speaker)
+                    typedText = ""
+                }
+                .disabled(typedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+
             // Mic button
             Button(action: {
                 if viewModel.isRecording {
                     viewModel.stopMicAndCommit()
-                } else if let speaker = viewModel.activeSpeaker {
-                    viewModel.start(for: speaker)
                 } else {
-                    print("⚠️ No active speaker selected.")
+                    viewModel.startMic(for: speaker)
                 }
             }) {
                 Label(
@@ -54,9 +84,17 @@ struct LiveTranslationView: View {
            // $viewModel.stopMicAndCommit(){
            //     print ("Testing Code")
           //  }
+        }
+    }
+
+    private func languagePicker(_ title: String, selection: Binding<Language>) -> some View {
+        Picker(title, selection: selection) {
+            ForEach(Language.allCases) { language in
+                Text(language.displayName).tag(language)
             }
         }
     }
+}
 
 #Preview {
     LiveTranslationView(viewModel: TranslationViewModel())
