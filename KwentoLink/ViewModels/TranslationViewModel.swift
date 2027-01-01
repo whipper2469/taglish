@@ -33,6 +33,22 @@ final class TranslationViewModel: ObservableObject {
         )
     }
 
+    // MARK: - Language of the speaker who isn't using English
+    var partnerLanguage: Language {
+        get {
+            sessionSpeakers.first { $0.primaryLanguage != .english }?.primaryLanguage ?? .tagalog
+        }
+        set {
+            guard let index = sessionSpeakers.firstIndex(where: { $0.primaryLanguage != .english }) else { return }
+            let speaker = sessionSpeakers[index]
+            sessionSpeakers[index] = Speaker(
+                id: speaker.id,
+                displayName: speaker.displayName,
+                primaryLanguage: newValue
+            )
+        }
+    }
+
     // MARK: - Start microphone for a specific speaker
     func startMic(for speaker: Speaker) {
         guard !isRecording, !isStarting, !isTranslating else { return }
@@ -59,7 +75,7 @@ final class TranslationViewModel: ObservableObject {
         activeSpeaker = nil
 
         let source = speaker.primaryLanguage
-        let target: Language = (source == .english) ? .tagalog : .english
+        let target: Language = (source == .english) ? partnerLanguage : .english
         isTranslating = true
 
         Task {

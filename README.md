@@ -1,6 +1,7 @@
 # Taglish
 
-iPhone app that records speech and translates between English and Tagalog.
+iPhone app that records speech and translates between
+English and Tagalog, Cebuano or Ilocano.
 The app sends each recording to a small server (`server/`), which uses OpenAI
 for both speech-to-text and translation. The OpenAI key lives only on the server.
 

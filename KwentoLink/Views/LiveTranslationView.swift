@@ -8,6 +8,14 @@ struct LiveTranslationView: View {
             Text("Live Translation")
                 .font(.headline)
 
+            Picker("Translate between English and", selection: $viewModel.partnerLanguage) {
+                ForEach(Language.allCases.filter { $0 != .english }) { language in
+                    Text(language.displayName).tag(language)
+                }
+            }
+            .pickerStyle(.segmented)
+            .disabled(viewModel.isRecording || viewModel.isTranslating)
+
             List(viewModel.messages.reversed()) { message in
                 MessageBubble(message: message)
             }

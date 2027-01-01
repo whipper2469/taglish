@@ -29,7 +29,7 @@ before(async () => {
       : { choices: [{ message: { content: " Have you eaten yet, bro? " } }] }));
   });
   const base = await listen(openai);
-  app = createApp(loadConfig({ OPENAI_API_KEY: "sk-secret", APP_TOKEN: "tok", OPENAI_BASE_URL: base, MAX_PER_MINUTE: "4" }));
+  app = createApp(loadConfig({ OPENAI_API_KEY: "sk-secret", APP_TOKEN: "tok", OPENAI_BASE_URL: base, MAX_PER_MINUTE: "5" }));
   url = await listen(app);
 });
 after(() => { app.close(); openai.close(); });
@@ -62,6 +62,12 @@ test("transcribes, translates, handles silence and errors, then rate limits", as
   assert.equal(calls[0].auth, "Bearer sk-secret");
   assert.match(calls[0].body, /gpt-transcribe/);
   assert.equal(JSON.parse(calls[1].body).messages[1].content, heard);
+
+  assert.match(calls[1].body, /spoken English/);
+
+  calls.length = 0;
+  assert.equal((await post({ q: "from=english&to=ilocano" })).status, 200);
+  assert.match(calls[1].body, /spoken Ilocano/);
 
   rejectHints = true;
   assert.equal((await post()).status, 200);
