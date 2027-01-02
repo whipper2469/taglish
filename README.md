@@ -17,6 +17,9 @@ curl http://127.0.0.1:8787/health
 iPhones require HTTPS. Either point your existing reverse proxy at
 `127.0.0.1:8787`, or set `DOMAIN` in `.env` and run
 `docker compose --profile https up -d --build` (needs ports 80 and 443 free).
+For a server at home, a Cloudflare Tunnel avoids opening router ports: create a
+tunnel in Cloudflare, point its public hostname at `http://taglish:8787`, set
+`TUNNEL_TOKEN` in `.env` and run `docker compose --profile tunnel up -d --build`.
 If your reverse proxy is itself a container, put both on the same Docker
 network and point it at `taglish:8787`.
 
