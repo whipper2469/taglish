@@ -1,40 +1,52 @@
-# Taglish server setup (for Claude on the owner's Mac)
+# Taglish setup handoff (for Claude on the owner's computers)
 
-Goal: run `server/` in Docker on the owner's home server, reachable at
-`https://taglish.playspades.online` through a Cloudflare Tunnel, and point the
-iPhone app at it.
+Goal: run `server/` on the owner's Ubuntu mini PC (`server--NS`), reachable at
+`https://taglish.playspades.online` through a Cloudflare Tunnel, then connect the
+iPhone app to it.
 
-**Never print secrets** (the OpenAI key, `APP_TOKEN`, the tunnel token) or put
-them in git or chat. Pass them through variables and pipes only.
+**Never print secrets** (the OpenAI key, `APP_TOKEN`, tunnel tokens) or put them
+in git or chat. Use variables and pipes, and do not read `.env` files aloud.
 
-The repository should be cloned to `~/taglish-app` on the Mac.
+## Part 1: on the mini PC
 
-1. **Tunnel token.** The owner has copied Cloudflare's tunnel install command to
-   the clipboard. Extract the token first, before anything else uses the
-   clipboard: `pbpaste | grep -oE 'eyJ[A-Za-z0-9_=-]+' | head -1`. Report only
-   whether it was found. If not, ask the owner to copy the command again.
-2. **OpenAI key.** It is in `~/Downloads/secret.env`; match
-   `sk-[A-Za-z0-9_-]{20,}`. Report only whether it was found.
-3. **Server login.** Ask the owner for the SSH login. Check that it works and
-   that the server has Docker with Compose. Look at what is already running and
-   do not change or stop it, in particular anything serving playspades.online.
-4. **App token.** Reuse `APP_TOKEN` if the server already has
-   `~/taglish/server/.env`; otherwise generate one with `openssl rand -hex 32`.
-5. **Deploy.** Clone or update this branch in `~/taglish` on the server. Write
-   `~/taglish/server/.env` (mode 600) with `OPENAI_API_KEY`, `APP_TOKEN` and
-   `TUNNEL_TOKEN`, sending it over SSH standard input. Then, in
-   `~/taglish/server`, run `docker compose --profile tunnel up -d --build`.
-   If port 8787 is taken, change only the host side of the port mapping.
-   `curl http://127.0.0.1:8787/health` on the server should return `{"ok":true}`.
-6. **Route.** Ask the owner to open the `taglish` tunnel in Cloudflare and choose
-   Routes > Add route > Published application: subdomain `taglish`, domain
-   `playspades.online`, service URL `http://taglish:8787`. Then check that
-   `https://taglish.playspades.online/health` returns `{"ok":true}`.
-7. **App.** Copy `ServerConfig.example.plist` to `KwentoLink/ServerConfig.plist`
-   (ignored by git). Set `ServerURL` to `https://taglish.playspades.online` and
-   `AppToken` to the same `APP_TOKEN`. Build the `KwentoLink` project with
-   `xcodebuild` for a simulator and fix any compile errors; it has never been
-   built in Xcode. Then ask the owner to choose their team under Signing &
-   Capabilities and run it on their iPhone.
-8. Once the app translates speech, remind the owner to delete
-   `~/Downloads/secret.env`. Do not delete it yourself.
+Already done: this branch is cloned to `~/taglish`, `~/taglish/server/.env` holds
+a working `OPENAI_API_KEY`, and Docker works.
+
+Leave these alone: every other container and service, every existing Cloudflare
+tunnel and DNS record, and the live site at www.playspades.online.
+`taglish-translation-1` (`/srv/taglish`, port 8765) is an older text-only backend
+that can keep running next to this one.
+
+1. **Cloudflare account.** In Chrome, open https://dash.cloudflare.com. The right
+   account shows `playspades.online` as **Active**. In `hello@claybirdlabs.com` it
+   shows as "Moved", so that one is wrong. The owner does all logins.
+2. **Tunnel.** In that account: Networking > Tunnels > Create a tunnel, named
+   `taglish`, environment Docker. Do not run the command Cloudflare shows.
+3. **Start the server.** `server/setup.sh` asks for the OpenAI key (an empty line
+   keeps the saved one) and then the tunnel command. Use the page's copy button and
+   pipe the clipboard in, so the token is never shown:
+   `{ echo; wl-paste; } | bash ~/taglish/server/setup.sh` (or `xclip -o -selection
+   clipboard`). If that is not possible, ask the owner to run the script in their own
+   terminal and paste the command there. `curl http://127.0.0.1:8787/health` should
+   return `{"ok":true}`.
+4. **Route.** In the same tunnel: Routes > Add route > Published application,
+   subdomain `taglish`, domain `playspades.online`, service URL
+   `http://taglish:8787`. Show the owner these values before saving.
+5. **Check.** `https://taglish.playspades.online/health` returns `{"ok":true}` and
+   https://www.playspades.online still loads.
+6. **Clean up, after asking the owner.** The container `nifty_wiles` is a stray
+   `cloudflared` for a `taglish` tunnel in the wrong account. It can be stopped.
+
+## Part 2: on the Mac
+
+1. Ask the owner which Taglish app they use. This repository has an older iPhone
+   app. There may be a newer iPhone and Apple Watch project on the Mac with a
+   "Backend Settings" screen; it still uses Apple's speech recognition and is not in
+   GitHub. If that is the one in use, stop and agree a plan before changing it.
+2. For the app in this repository: copy `ServerConfig.example.plist` to
+   `KwentoLink/ServerConfig.plist` (ignored by git), set `ServerURL` to
+   `https://taglish.playspades.online` and `AppToken` to `APP_TOKEN` from
+   `~/taglish/server/.env` on the mini PC, moved over SSH without printing it.
+3. Build the `KwentoLink` project with `xcodebuild` and fix any compile errors; it
+   has never been built in Xcode. The owner picks their team under Signing &
+   Capabilities and runs it on their iPhone.
