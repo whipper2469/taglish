@@ -33,10 +33,22 @@
 		4E68807F2EA2DEAA00198B51 /* Exceptions for "KwentoLink" folder in "KwentoLink" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Assets.xcassets,
 				KwentoLink.entitlements.swift,
-				Models/OpenAIService.swift,
 				NetworkManager.swift,
+				"whipper2469.github.io/business-finder/index.html",
+				whipper2469.github.io/costanal.html,
+				whipper2469.github.io/diner2.html,
+				"whipper2469.github.io/free-ai-guide.html",
+				whipper2469.github.io/gamble.html,
+				whipper2469.github.io/images/drag.jpg,
+				whipper2469.github.io/index.html,
+				whipper2469.github.io/index2.html,
+				whipper2469.github.io/index3.html,
+				whipper2469.github.io/jacks.html,
+				whipper2469.github.io/law.html,
+				whipper2469.github.io/newsletter.html,
+				whipper2469.github.io/primi.html,
+				"whipper2469.github.io/thank-you.html",
 			);
 			target = 4EC279E02EA2D62D00A7D34C /* KwentoLink */;
 		};
@@ -411,7 +423,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_FILE = info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Taglish;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "This app needs access to the microphone for testing.";
@@ -425,6 +437,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = WorkFlow.KwentoLink;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -443,7 +456,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_FILE = info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Taglish;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "This app needs access to the microphone for testing.";
@@ -457,6 +470,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = WorkFlow.KwentoLink;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;

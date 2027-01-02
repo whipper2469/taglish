@@ -2,42 +2,43 @@ import SwiftUI
 
 struct SpeakerInputView: View {
     @ObservedObject var viewModel: TranslationViewModel
-    @State private var activeSpeaker: Speaker?
 
     var body: some View {
         VStack(spacing: 16) {
 
             // Display which speaker is active
-            if let speaker = activeSpeaker {
-                Text("🎙️ Listening to \(speaker.displayName)...")
+            if let speaker = viewModel.activeSpeaker {
+                Text("🎙️ Listening to \(speaker.displayName)... tap again to translate")
                     .font(.headline)
                     .foregroundColor(.blue)
             } else {
-                Text("Select a speaker to begin recording")
+                Text("Tap who is speaking")
                     .font(.subheadline)
                     .foregroundColor(.gray)
             }
 
-            // Buttons for each speaker
+            // One button per speaker: tap to start, tap again to stop
             HStack {
-                ForEach(viewModel.sessionSpeakers, id: \.displayName) { speaker in
+                ForEach(viewModel.sessionSpeakers) { speaker in
+                    let isActive = viewModel.activeSpeaker == speaker
                     Button(action: {
-                        if activeSpeaker == speaker {
-                          //  viewModel.stopMicAndCommit()
-                            activeSpeaker = nil
+                        if isActive {
+                            viewModel.stopMicAndCommit()
                         } else {
-                            // viewModel.startMic(for: speaker)
-
-                            activeSpeaker = speaker
+                            viewModel.startMic(for: speaker)
                         }
                     }) {
-                        Text(speaker.displayName)
-                            .padding()
-                            .frame(minWidth: 80)
-                            .background(activeSpeaker == speaker ? Color.blue : Color.gray.opacity(0.3))
-                            .foregroundColor(.white)
-                            .cornerRadius(10)
+                        Label(
+                            "\(speaker.displayName) (\(speaker.primaryLanguage.displayName))",
+                            systemImage: isActive ? "stop.fill" : "mic.fill"
+                        )
+                        .padding()
+                        .frame(maxWidth: .infinity)
+                        .background(isActive ? Color.red : Color.blue)
+                        .foregroundColor(.white)
+                        .cornerRadius(10)
                     }
+                    .disabled(viewModel.isTranslating || (viewModel.isRecording && !isActive))
                 }
             }
         }

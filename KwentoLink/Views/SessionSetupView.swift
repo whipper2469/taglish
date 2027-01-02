@@ -16,7 +16,7 @@ struct SessionSetupView: View {
                 ]
 
                 // ✅ Call method directly on ObservedObject
-                viewModel.startSession(Speakers: testSpeakers)
+                viewModel.startSession(speakers: testSpeakers)
             }
             .buttonStyle(.borderedProminent)
             .padding(.top)
@@ -26,6 +26,5 @@ struct SessionSetupView: View {
 }
 
 #Preview {
-    //SessionSetupView(viewModel: TranslationViewModel(openAIService: //OpenAIService()))
-    
+    SessionSetupView(viewModel: TranslationViewModel())
 }
