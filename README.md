@@ -20,6 +20,7 @@ iPhones require HTTPS. Either point your existing reverse proxy at
 For a server at home, a Cloudflare Tunnel avoids opening router ports: create a
 tunnel in Cloudflare, point its public hostname at `http://taglish:8787`, set
 `TUNNEL_TOKEN` in `.env` and run `docker compose --profile tunnel up -d --build`.
+`./setup.sh` asks for the secrets and does all of this except the Cloudflare route.
 If your reverse proxy is itself a container, put both on the same Docker
 network and point it at `taglish:8787`.
 
